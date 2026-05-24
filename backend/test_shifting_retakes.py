@@ -88,7 +88,8 @@ def run_shifting_retakes_tests():
         # 4. Enroll in CS-101 (completes prerequisite check implicitly)
         requests.post(f"{BASE_URL}/api/enrollments", json={"student_id": student_id, "course_id": cs101_id, "enrollment_semester": "Fall 2026"}, headers=headers)
         # Grade Completed so CS-102 prerequisite is unblocked
-        e_cs101 = requests.get(f"{BASE_URL}/api/students/{student_id}", headers=headers).json()["enrollments"][2]
+        enrolls = requests.get(f"{BASE_URL}/api/students/{student_id}", headers=headers).json()["enrollments"]
+        e_cs101 = next(e for e in enrolls if e["course"]["course_code"] == "CS-101")
         requests.put(f"{BASE_URL}/api/enrollments/{e_cs101['id']}", json={"status": "Completed"}, headers=headers)
 
         # 5. Enroll and FAIL CS-102 in Fall 2026

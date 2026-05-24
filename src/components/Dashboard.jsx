@@ -13,6 +13,20 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('students')
   const [users, setUsers] = useState([])
 
+  // Student detailed profile for GPA dial
+  const [studentDetails, setStudentDetails] = useState(null)
+
+  // Server-side pagination states
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
+
+  const [currentUserPage, setCurrentUserPage] = useState(1)
+  const [userTotalPages, setUserTotalPages] = useState(1)
+  const [userTotalCount, setUserTotalCount] = useState(0)
+
+  const [perPage] = useState(5) // Items per page
+
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState(null)
@@ -30,10 +44,40 @@ export default function Dashboard() {
   // Load roster, courses, and user credentials
   const fetchStudents = async () => {
     try {
-      const res = await axios.get('/api/students')
-      setStudents(res.data)
+      if (user?.role === 'student') {
+        const res = await axios.get('/api/students')
+        setStudents(res.data)
+        return
+      }
+      const res = await axios.get('/api/students', {
+        params: {
+          page: currentPage,
+          per_page: perPage,
+          search: searchTerm
+        }
+      })
+      if (res.data.data !== undefined) {
+        setStudents(res.data.data)
+        setTotalPages(res.data.pages || 1)
+        setTotalCount(res.data.total || 0)
+      } else {
+        setStudents(res.data)
+        setTotalPages(1)
+        setTotalCount(res.data.length)
+      }
     } catch (err) {
       showToast('Failed to load students roster.', 'error')
+    }
+  }
+
+  const fetchStudentDetails = async () => {
+    if (user?.role === 'student' && user?.student_id) {
+      try {
+        const res = await axios.get(`/api/students/${user.student_id}`)
+        setStudentDetails(res.data)
+      } catch (err) {
+        console.error('Failed to load GPA progress details:', err)
+      }
     }
   }
 
@@ -48,20 +92,55 @@ export default function Dashboard() {
 
   const fetchUsers = async () => {
     try {
-      const res = await axios.get('/api/users')
-      setUsers(res.data)
+      const res = await axios.get('/api/users', {
+        params: {
+          page: currentUserPage,
+          per_page: perPage,
+          search: searchTerm
+        }
+      })
+      if (res.data.data !== undefined) {
+        setUsers(res.data.data)
+        setUserTotalPages(res.data.pages || 1)
+        setUserTotalCount(res.data.total || 0)
+      } else {
+        setUsers(res.data)
+        setUserTotalPages(1)
+        setUserTotalCount(res.data.length)
+      }
     } catch (err) {
       showToast('Failed to load user credentials.', 'error')
     }
   }
 
+  // Load programs on mount
+  useEffect(() => {
+    fetchPrograms()
+  }, [])
+
+  // Refetch student details on auth session init
+  useEffect(() => {
+    if (user?.role === 'student' && user?.student_id) {
+      fetchStudentDetails()
+    }
+  }, [user])
+
+  // Reset page numbers when search term changes
+  useEffect(() => {
+    setCurrentPage(1)
+    setCurrentUserPage(1)
+  }, [searchTerm])
+
+  // Trigger paginated requests
   useEffect(() => {
     fetchStudents()
-    fetchPrograms()
+  }, [currentPage, searchTerm, user])
+
+  useEffect(() => {
     if (user?.role === 'admin') {
       fetchUsers()
     }
-  }, [user])
+  }, [currentUserPage, searchTerm, user])
 
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type })
@@ -114,22 +193,14 @@ export default function Dashboard() {
     }
   }
 
-  // Filter students based on search term
-  const filteredStudents = students.filter(s => {
-    const fullName = `${s.first_name} ${s.last_name}`.toLowerCase()
-    return fullName.includes(searchTerm.toLowerCase()) || s.email.toLowerCase().includes(searchTerm.toLowerCase())
-  })
+  // Filter students based on search term (now managed on server-side)
+  const filteredStudents = students
 
-  // Filter users based on search term
-  const filteredUsers = users.filter(u => {
-    const usernameMatch = u.username.toLowerCase().includes(searchTerm.toLowerCase())
-    const roleMatch = u.role.toLowerCase().includes(searchTerm.toLowerCase())
-    const studentMatch = u.student_name ? u.student_name.toLowerCase().includes(searchTerm.toLowerCase()) : false
-    return usernameMatch || roleMatch || studentMatch
-  })
+  // Filter users based on search term (now managed on server-side)
+  const filteredUsers = users
 
   // Calculate live aggregate stats
-  const totalStudents = students.length
+  const totalStudents = totalCount || students.length
   const totalProgramsAvailable = programs.length
 
   return (
@@ -276,6 +347,103 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Student Academic Analytics Panel */}
+      {user?.role === 'student' && studentDetails && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 font-mono">
+          {/* Profile Card */}
+          <div className="glass p-6 rounded-lg border border-zinc-900 flex flex-col justify-between">
+            <div>
+              <p className="text-zinc-500 text-[10px] uppercase font-bold tracking-wider">// student_identity</p>
+              <h2 className="text-xl font-bold text-zinc-100 mt-2">
+                {studentDetails.first_name} {studentDetails.last_name}
+              </h2>
+              <p className="text-zinc-400 text-xs mt-1">{studentDetails.email}</p>
+              <div className="mt-4 space-y-1.5 text-xs text-zinc-500">
+                <p><span className="text-zinc-600">Major:</span> "{studentDetails.program?.name || 'Undecided'}"</p>
+                <p><span className="text-zinc-600">Registered:</span> "{studentDetails.enrollment_date}"</p>
+                <p><span className="text-zinc-600">Birthdate:</span> "{studentDetails.date_of_birth}"</p>
+              </div>
+            </div>
+            <div className="pt-4 border-t border-zinc-900/60 mt-4 flex items-center justify-between text-xs text-zinc-400">
+              <span>Status:</span>
+              <span className="tag-dev bg-emerald-950/20 border-emerald-900/40 text-emerald-400 font-bold uppercase animate-pulse">
+                active_enrolled
+              </span>
+            </div>
+          </div>
+
+          {/* GPA Dial Card */}
+          <div className="glass p-6 rounded-lg border border-zinc-900 flex items-center justify-between">
+            <div className="space-y-4">
+              <div>
+                <p className="text-zinc-500 text-[10px] uppercase font-bold tracking-wider">// dynamic_gpa_score</p>
+                <h3 className="text-4xl font-extrabold text-zinc-100 mt-2 tracking-tight">
+                  {studentDetails.cgpa?.toFixed(2) || '0.00'}
+                </h3>
+                <p className="text-zinc-500 text-[10px] mt-1 uppercase font-bold">cumulative_grade_index</p>
+              </div>
+              
+              {/* Semester Breakdown */}
+              <div className="space-y-1">
+                {studentDetails.semester_gpas && Object.entries(studentDetails.semester_gpas).map(([sem, val]) => (
+                  <div key={sem} className="flex justify-between items-center text-[10px] text-zinc-400 w-44">
+                    <span className="text-zinc-500 font-semibold">{sem}:</span>
+                    <span className="font-bold text-zinc-200">{val.toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Circular Progress Gauge */}
+            <div className="relative flex justify-center items-center mr-2">
+              <svg className="w-28 h-28 transform -rotate-90">
+                {/* Background Track */}
+                <circle cx="56" cy="56" r="44" stroke="#141414" strokeWidth="8" fill="transparent" />
+                {/* Progress Fill */}
+                <circle 
+                  cx="56" 
+                  cy="56" 
+                  r="44" 
+                  stroke="#10b981" 
+                  strokeWidth="8" 
+                  fill="transparent" 
+                  strokeDasharray="276.32" 
+                  strokeDashoffset={276.32 - (276.32 * (studentDetails.cgpa || 0.0)) / 4.0} 
+                  strokeLinecap="round" 
+                  className="transition-all duration-700 ease-out" 
+                />
+              </svg>
+              <div className="absolute flex flex-col items-center justify-center font-mono">
+                <span className="text-[10px] text-zinc-500 font-bold uppercase">cgpa</span>
+                <span className="text-sm font-bold text-zinc-200 mt-0.5">{((studentDetails.cgpa || 0.0) / 4.0 * 100).toFixed(0)}%</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Letter Grades Roster Card */}
+          <div className="glass p-6 rounded-lg border border-zinc-900 flex flex-col h-full">
+            <p className="text-zinc-500 text-[10px] uppercase font-bold tracking-wider mb-3">// academic_gradebook</p>
+            <div className="overflow-y-auto grow max-h-[160px] pr-1 space-y-1.5 custom-scrollbar">
+              {studentDetails.enrollments?.filter(e => e.status === 'Completed').length > 0 ? (
+                studentDetails.enrollments?.filter(e => e.status === 'Completed').map(e => (
+                  <div key={e.id} className="p-2 bg-zinc-950 border border-zinc-900 rounded flex justify-between items-center font-mono text-[10px]">
+                    <div className="text-left">
+                      <p className="text-zinc-300 font-semibold uppercase">{e.course?.course_name}</p>
+                      <p className="text-zinc-500 text-[9px] mt-0.5">{e.course?.course_code} // {e.course?.credits} Credits</p>
+                    </div>
+                    <span className="tag-dev bg-emerald-950/20 border-emerald-900/30 text-emerald-400 font-bold text-xs uppercase px-2 py-0.5">
+                      {e.grade || 'A'}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="py-8 text-center text-zinc-600 text-xs italic">// no_grades_recorded</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="glass rounded-lg overflow-hidden border border-zinc-900 shadow-none">
         <div className="p-5 border-b border-zinc-900 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -576,6 +744,56 @@ export default function Dashboard() {
             )
           )}
         </div>
+
+        {/* Server-Side Pagination Footer */}
+        {user?.role !== 'student' && (
+          <div className="p-4 bg-zinc-950 border-t border-zinc-900 flex flex-col sm:flex-row justify-between items-center gap-4 font-mono text-[10px] text-zinc-500 select-none">
+            <div>
+              <span>Roster Index: </span>
+              <span className="text-zinc-300 font-bold">
+                {activeTab === 'credentials' 
+                  ? `${Math.min((currentUserPage - 1) * perPage + 1, userTotalCount)} - ${Math.min(currentUserPage * perPage, userTotalCount)} of ${userTotalCount}`
+                  : `${Math.min((currentPage - 1) * perPage + 1, totalCount)} - ${Math.min(currentPage * perPage, totalCount)} of ${totalCount}`
+                }
+              </span>
+              <span> Records</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                disabled={activeTab === 'credentials' ? currentUserPage === 1 : currentPage === 1}
+                onClick={() => activeTab === 'credentials' ? setCurrentUserPage(p => Math.max(p - 1, 1)) : setCurrentPage(p => Math.max(p - 1, 1))}
+                className="px-2.5 py-1 rounded bg-black border border-zinc-900 hover:border-zinc-700 text-zinc-400 hover:text-zinc-200 transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer font-bold uppercase tracking-wider animate-none"
+              >
+                &lt; Prev
+              </button>
+              
+              <div className="flex items-center gap-1">
+                {Array.from({ length: activeTab === 'credentials' ? userTotalPages : totalPages }).map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => activeTab === 'credentials' ? setCurrentUserPage(i + 1) : setCurrentPage(i + 1)}
+                    className={`w-6 h-6 rounded flex items-center justify-center font-bold transition-all cursor-pointer ${
+                      (activeTab === 'credentials' ? currentUserPage === i + 1 : currentPage === i + 1)
+                        ? 'bg-zinc-100 text-black shadow-sm'
+                        : 'bg-black border border-zinc-900 text-zinc-500 hover:text-zinc-300'
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                disabled={activeTab === 'credentials' ? currentUserPage === userTotalPages : currentPage === totalPages}
+                onClick={() => activeTab === 'credentials' ? setCurrentUserPage(p => Math.min(p + 1, userTotalPages)) : setCurrentPage(p => Math.min(p + 1, totalPages))}
+                className="px-2.5 py-1 rounded bg-black border border-zinc-900 hover:border-zinc-700 text-zinc-400 hover:text-zinc-200 transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer font-bold uppercase tracking-wider animate-none"
+              >
+                Next &gt;
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Floating Student Add/Edit Modal */}

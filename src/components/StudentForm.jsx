@@ -6,13 +6,8 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
     first_name: '',
     last_name: '',
     email: '',
-    date_of_birth: '',
     enrollment_date: '',
-    program_id: '',
-    address: '',
-    contact_number: '',
-    guardian_name: '',
-    guardian_contact: ''
+    program_id: ''
   })
   
   const [errors, setErrors] = useState({})
@@ -40,13 +35,8 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
         first_name: student.first_name,
         last_name: student.last_name,
         email: student.email,
-        date_of_birth: student.date_of_birth,
         enrollment_date: student.enrollment_date,
-        program_id: student.program_id || '',
-        address: student.address || '',
-        contact_number: student.contact_number || '',
-        guardian_name: student.guardian_name || '',
-        guardian_contact: student.guardian_contact || ''
+        program_id: student.program_id || ''
       })
     } else {
       // Set default enrollment date to today
@@ -55,13 +45,8 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
         first_name: '',
         last_name: '',
         email: '',
-        date_of_birth: '',
         enrollment_date: today,
-        program_id: '',
-        address: '',
-        contact_number: '',
-        guardian_name: '',
-        guardian_contact: ''
+        program_id: ''
       })
     }
   }, [student])
@@ -77,20 +62,6 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
       newErrors.email = 'Email address is required.'
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Please enter a valid email address.'
-    }
-    
-    if (!formData.date_of_birth) {
-      newErrors.date_of_birth = 'Date of birth is required.'
-    } else {
-      const todayStr = new Date().toISOString().split('T')[0]
-      if (formData.date_of_birth > todayStr) {
-        newErrors.date_of_birth = 'Date of birth cannot be in the future.'
-      } else {
-        const dobYear = new Date(formData.date_of_birth).getFullYear()
-        if (dobYear < 1900) {
-          newErrors.date_of_birth = 'Please enter a realistic date of birth.'
-        }
-      }
     }
     
     if (!formData.enrollment_date) {
@@ -246,91 +217,19 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
           </div>
 
           {/* Date of Birth & Enrollment Date */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Date of Birth</label>
-              <input
-                type="date"
-                name="date_of_birth"
-                value={formData.date_of_birth}
-                onChange={handleChange}
-                max={new Date().toISOString().split('T')[0]}
-                className={`w-full bg-zinc-950 text-zinc-200 text-xs px-3 py-2 rounded border ${
-                  errors.date_of_birth ? 'border-red-900/50 focus:border-red-500' : 'border-zinc-800 focus:border-zinc-500'
-                } focus:outline-none transition-all font-mono`}
-              />
-              {errors.date_of_birth && <p className="text-red-400 text-[10px] mt-1 font-bold">{errors.date_of_birth}</p>}
-            </div>
-            <div>
-              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Enrollment Date</label>
-              <input
-                type="date"
-                name="enrollment_date"
-                value={formData.enrollment_date}
-                onChange={handleChange}
-                className={`w-full bg-zinc-950 text-zinc-200 text-xs px-3 py-2 rounded border ${
-                  errors.enrollment_date ? 'border-red-900/50 focus:border-red-500' : 'border-zinc-800 focus:border-zinc-500'
-                } focus:outline-none transition-all font-mono`}
-              />
-              {errors.enrollment_date && <p className="text-red-400 text-[10px] mt-1 font-bold">{errors.enrollment_date}</p>}
-            </div>
-          </div>
-
-          {/* Contact & Guardian Details Divider */}
-          <div className="border-t border-zinc-900 pt-3 my-1">
-            <h3 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">// contact_guardian_information</h3>
-          </div>
-
-          {/* Address & Contact Number */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Contact Number</label>
-              <input
-                type="text"
-                name="contact_number"
-                value={formData.contact_number}
-                onChange={handleChange}
-                placeholder="+63 912 345 6789"
-                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Complete Address</label>
-              <input
-                type="text"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                placeholder="123 Aegis St, Manila"
-                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
-              />
-            </div>
-          </div>
-
-          {/* Guardian Name & Guardian Contact */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Guardian Name</label>
-              <input
-                type="text"
-                name="guardian_name"
-                value={formData.guardian_name}
-                onChange={handleChange}
-                placeholder="Maria Doe"
-                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Guardian Contact</label>
-              <input
-                type="text"
-                name="guardian_contact"
-                value={formData.guardian_contact}
-                onChange={handleChange}
-                placeholder="+63 998 765 4321"
-                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
-              />
-            </div>
+          {/* Enrollment Date */}
+          <div>
+            <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Enrollment Date</label>
+            <input
+              type="date"
+              name="enrollment_date"
+              value={formData.enrollment_date}
+              onChange={handleChange}
+              className={`w-full bg-zinc-950 text-zinc-200 text-xs px-3 py-2 rounded border ${
+                errors.enrollment_date ? 'border-red-900/50 focus:border-red-500' : 'border-zinc-800 focus:border-zinc-500'
+              } focus:outline-none transition-all font-mono`}
+            />
+            {errors.enrollment_date && <p className="text-red-400 text-[10px] mt-1 font-bold">{errors.enrollment_date}</p>}
           </div>
 
           {/* Actions Bar */}

@@ -11,7 +11,12 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
     password: '',
     role: 'student',
     is_suspended: false,
-    student_id: ''
+    student_id: '',
+    date_of_birth: '',
+    contact_number: '',
+    address: '',
+    guardian_name: '',
+    guardian_contact: ''
   })
   
   const [errors, setErrors] = useState({})
@@ -26,7 +31,12 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
         password: '', // optional on edit
         role: editUser.role,
         is_suspended: editUser.is_suspended || false,
-        student_id: editUser.student_id || ''
+        student_id: editUser.student_id || '',
+        date_of_birth: editUser.date_of_birth || '',
+        contact_number: editUser.contact_number || '',
+        address: editUser.address || '',
+        guardian_name: editUser.guardian_name || '',
+        guardian_contact: editUser.guardian_contact || ''
       })
     } else {
       setFormData({
@@ -34,7 +44,12 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
         password: '',
         role: 'student',
         is_suspended: false,
-        student_id: ''
+        student_id: '',
+        date_of_birth: '',
+        contact_number: '',
+        address: '',
+        guardian_name: '',
+        guardian_contact: ''
       })
     }
   }, [editUser])
@@ -81,13 +96,19 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
     
     setIsSubmitting(true)
     try {
-      const payload = isAdmin ? {
+      const payload = {
         username: formData.username.trim(),
-        role: formData.role,
-        is_suspended: formData.is_suspended,
-        student_id: formData.role === 'student' ? (parseInt(formData.student_id) || null) : null
-      } : {
-        username: formData.username.trim()
+        date_of_birth: formData.date_of_birth || '',
+        contact_number: formData.contact_number.trim(),
+        address: formData.address.trim(),
+        guardian_name: formData.role === 'student' ? formData.guardian_name.trim() : '',
+        guardian_contact: formData.role === 'student' ? formData.guardian_contact.trim() : ''
+      }
+      
+      if (isAdmin) {
+        payload.role = formData.role
+        payload.is_suspended = formData.is_suspended
+        payload.student_id = formData.role === 'student' ? (parseInt(formData.student_id) || null) : null
       }
       
       if (formData.password) {
@@ -247,6 +268,85 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
                 </p>
               </div>
             </div>
+          )}
+
+          {/* Profile Details Divider */}
+          <div className="border-t border-zinc-900 pt-3 my-1">
+            <h3 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">// profile_details</h3>
+          </div>
+
+          {/* Birthday */}
+          <div>
+            <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Date of Birth</label>
+            <input
+              type="date"
+              name="date_of_birth"
+              value={formData.date_of_birth}
+              onChange={handleChange}
+              max={new Date().toISOString().split('T')[0]}
+              className="w-full bg-zinc-950 text-zinc-200 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
+            />
+          </div>
+
+          {/* Address & Contact Number */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Contact Number</label>
+              <input
+                type="text"
+                name="contact_number"
+                value={formData.contact_number}
+                onChange={handleChange}
+                placeholder="+63 912 345 6789"
+                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Complete Address</label>
+              <input
+                type="text"
+                name="address"
+                value={formData.address}
+                onChange={handleChange}
+                placeholder="123 Aegis St, Manila"
+                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
+              />
+            </div>
+          </div>
+
+          {/* Guardian Info (only if user is student) */}
+          {formData.role === 'student' && (
+            <>
+              {/* Guardian Divider */}
+              <div className="border-t border-zinc-900 pt-3 my-1">
+                <h3 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">// guardian_details</h3>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Guardian Name</label>
+                  <input
+                    type="text"
+                    name="guardian_name"
+                    value={formData.guardian_name}
+                    onChange={handleChange}
+                    placeholder="Maria Doe"
+                    className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Guardian Contact</label>
+                  <input
+                    type="text"
+                    name="guardian_contact"
+                    value={formData.guardian_contact}
+                    onChange={handleChange}
+                    placeholder="+63 998 765 4321"
+                    className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono"
+                  />
+                </div>
+              </div>
+            </>
           )}
 
           {/* Actions Bar */}
