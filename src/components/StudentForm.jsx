@@ -7,12 +7,31 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
     last_name: '',
     email: '',
     date_of_birth: '',
-    enrollment_date: ''
+    enrollment_date: '',
+    program_id: '',
+    address: '',
+    contact_number: '',
+    guardian_name: '',
+    guardian_contact: ''
   })
   
   const [errors, setErrors] = useState({})
   const [apiError, setApiError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [programs, setPrograms] = useState([])
+
+  // Load programs on mount
+  useEffect(() => {
+    const fetchPrograms = async () => {
+      try {
+        const res = await axios.get('/api/programs')
+        setPrograms(res.data)
+      } catch (err) {
+        console.error('Failed to fetch degree programs:', err)
+      }
+    }
+    fetchPrograms()
+  }, [])
 
   // Pre-populate if editing a student
   useEffect(() => {
@@ -22,12 +41,28 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
         last_name: student.last_name,
         email: student.email,
         date_of_birth: student.date_of_birth,
-        enrollment_date: student.enrollment_date
+        enrollment_date: student.enrollment_date,
+        program_id: student.program_id || '',
+        address: student.address || '',
+        contact_number: student.contact_number || '',
+        guardian_name: student.guardian_name || '',
+        guardian_contact: student.guardian_contact || ''
       })
     } else {
       // Set default enrollment date to today
       const today = new Date().toISOString().split('T')[0]
-      setFormData(prev => ({ ...prev, enrollment_date: today }))
+      setFormData({
+        first_name: '',
+        last_name: '',
+        email: '',
+        date_of_birth: '',
+        enrollment_date: today,
+        program_id: '',
+        address: '',
+        contact_number: '',
+        guardian_name: '',
+        guardian_contact: ''
+      })
     }
   }, [student])
 
@@ -112,7 +147,7 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
       />
       
       {/* Modal Dialog */}
-      <div className="relative glass w-full max-w-lg rounded-2xl shadow-2xl p-6 md:p-8 transform transition-all duration-300 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative glass w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-6 md:p-8 transform transition-all duration-300 animate-in fade-in zoom-in-95 duration-200">
         
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
@@ -190,6 +225,26 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
             {errors.email && <p className="text-rose-400 text-xs mt-1.5 font-medium">{errors.email}</p>}
           </div>
 
+          {/* Degree Program Selector */}
+          <div>
+            <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Degree Program / Major</label>
+            <select
+              name="program_id"
+              value={formData.program_id}
+              onChange={(e) => {
+                const val = e.target.value
+                setFormData(prev => ({ ...prev, program_id: val ? parseInt(val) : '' }))
+                setApiError('')
+              }}
+              className="w-full bg-slate-900/60 text-white text-sm px-4 py-3.5 rounded-xl border border-white/5 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all cursor-pointer"
+            >
+              <option value="">-- No Major Selected --</option>
+              {programs.map((p) => (
+                <option key={p.id} value={p.id}>{p.code} - {p.name}</option>
+              ))}
+            </select>
+          </div>
+
           {/* Date of Birth & Enrollment Date */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -218,6 +273,63 @@ export default function StudentForm({ student, onClose, onSave, showToast }) {
                 } focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all`}
               />
               {errors.enrollment_date && <p className="text-rose-400 text-xs mt-1.5 font-medium">{errors.enrollment_date}</p>}
+            </div>
+          </div>
+
+          {/* Contact & Guardian Details Divider */}
+          <div className="border-t border-white/5 pt-4 my-2">
+            <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3">Contact & Guardian Information</h3>
+          </div>
+
+          {/* Address & Contact Number */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Contact Number</label>
+              <input
+                type="text"
+                name="contact_number"
+                value={formData.contact_number}
+                onChange={handleChange}
+                placeholder="+63 912 345 6789"
+                className="w-full bg-slate-900/60 text-white placeholder-slate-600 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Complete Address</label>
+              <input
+                type="text"
+                name="address"
+                value={formData.address}
+                onChange={handleChange}
+                placeholder="123 Aegis St, Manila"
+                className="w-full bg-slate-900/60 text-white placeholder-slate-600 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Guardian Name & Guardian Contact */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Guardian Name</label>
+              <input
+                type="text"
+                name="guardian_name"
+                value={formData.guardian_name}
+                onChange={handleChange}
+                placeholder="Maria Doe"
+                className="w-full bg-slate-900/60 text-white placeholder-slate-600 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Guardian Contact</label>
+              <input
+                type="text"
+                name="guardian_contact"
+                value={formData.guardian_contact}
+                onChange={handleChange}
+                placeholder="+63 998 765 4321"
+                className="w-full bg-slate-900/60 text-white placeholder-slate-600 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all"
+              />
             </div>
           </div>
 

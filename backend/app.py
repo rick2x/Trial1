@@ -51,6 +51,20 @@ class User(db.Model):
         }
 
 
+class Program(db.Model):
+    __tablename__ = 'programs'
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(20), unique=True, nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'code': self.code,
+            'name': self.name
+        }
+
+
 class Student(db.Model):
     __tablename__ = 'students'
     id = db.Column(db.Integer, primary_key=True)
@@ -59,7 +73,14 @@ class Student(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     date_of_birth = db.Column(db.Date, nullable=False)
     enrollment_date = db.Column(db.Date, nullable=False)
+    program_id = db.Column(db.Integer, db.ForeignKey('programs.id', ondelete='SET NULL'), nullable=True)
     
+    address = db.Column(db.String(255), nullable=True)
+    contact_number = db.Column(db.String(30), nullable=True)
+    guardian_name = db.Column(db.String(100), nullable=True)
+    guardian_contact = db.Column(db.String(30), nullable=True)
+    
+    program = db.relationship('Program', backref=db.backref('students', lazy='dynamic'))
     # Configure cascading deletes: if a student is deleted, their enrollment records are also purged
     enrollments = db.relationship('Enrollment', backref='student', cascade='all, delete-orphan')
 
@@ -70,8 +91,21 @@ class Student(db.Model):
             'last_name': self.last_name,
             'email': self.email,
             'date_of_birth': self.date_of_birth.strftime('%Y-%m-%d'),
-            'enrollment_date': self.enrollment_date.strftime('%Y-%m-%d')
+            'enrollment_date': self.enrollment_date.strftime('%Y-%m-%d'),
+            'program_id': self.program_id,
+            'program': self.program.to_dict() if self.program else None,
+            'address': self.address,
+            'contact_number': self.contact_number,
+            'guardian_name': self.guardian_name,
+            'guardian_contact': self.guardian_contact
         }
+
+
+# Many-to-many self-referencing relationship for course prerequisites
+prerequisites = db.Table('prerequisites',
+    db.Column('course_id', db.Integer, db.ForeignKey('courses.id', ondelete='CASCADE'), primary_key=True),
+    db.Column('prerequisite_id', db.Integer, db.ForeignKey('courses.id', ondelete='CASCADE'), primary_key=True)
+)
 
 
 class Course(db.Model):
@@ -80,6 +114,19 @@ class Course(db.Model):
     course_code = db.Column(db.String(20), unique=True, nullable=False)
     course_name = db.Column(db.String(100), nullable=False)
     credits = db.Column(db.Integer, nullable=False)
+    program_id = db.Column(db.Integer, db.ForeignKey('programs.id', ondelete='SET NULL'), nullable=True)
+    year = db.Column(db.Integer, nullable=False, default=1)
+    semester = db.Column(db.Integer, nullable=False, default=1)
+    is_minor = db.Column(db.Boolean, nullable=False, default=False)
+
+    program = db.relationship('Program', backref=db.backref('courses', lazy='dynamic'))
+    prerequisite_courses = db.relationship(
+        'Course',
+        secondary=prerequisites,
+        primaryjoin=(prerequisites.c.course_id == id),
+        secondaryjoin=(prerequisites.c.prerequisite_id == id),
+        backref=db.backref('dependent_courses', lazy='dynamic')
+    )
     
     enrollments = db.relationship('Enrollment', backref='course', cascade='all, delete-orphan')
 
@@ -88,7 +135,12 @@ class Course(db.Model):
             'id': self.id,
             'course_code': self.course_code,
             'course_name': self.course_name,
-            'credits': self.credits
+            'credits': self.credits,
+            'program_id': self.program_id,
+            'year': self.year,
+            'semester': self.semester,
+            'is_minor': self.is_minor,
+            'prerequisites': [p.course_code for p in self.prerequisite_courses]
         }
 
 
@@ -98,6 +150,7 @@ class Enrollment(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey('students.id'), nullable=False)
     course_id = db.Column(db.Integer, db.ForeignKey('courses.id'), nullable=False)
     enrollment_semester = db.Column(db.String(20), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default='Enrolled') # Enrolled, Completed, Failed
 
     # Unique constraint prevents double-enrollment of a student in the same course during the same semester
     __table_args__ = (
@@ -110,6 +163,7 @@ class Enrollment(db.Model):
             'student_id': self.student_id,
             'course_id': self.course_id,
             'enrollment_semester': self.enrollment_semester,
+            'status': self.status,
             'course': self.course.to_dict() if self.course else None
         }
 
@@ -118,7 +172,24 @@ class Enrollment(db.Model):
 # ==========================================
 
 def seed_database():
-    """Seed the database with standard admin, staff, and student users and mock courses if empty."""
+    """Seed the database with standard admin, staff, and student users, programs, and curriculum if empty."""
+    # Seed default programs
+    bscs = Program.query.filter_by(code='BSCS').first()
+    if bscs is None:
+        bscs = Program(code='BSCS', name='Bachelor of Science in Computer Science')
+        db.session.add(bscs)
+    
+    bsit = Program.query.filter_by(code='BSIT').first()
+    if bsit is None:
+        bsit = Program(code='BSIT', name='Bachelor of Science in Information Technology')
+        db.session.add(bsit)
+    
+    db.session.commit()
+
+    # Query programs to get correct IDs
+    bscs = Program.query.filter_by(code='BSCS').first()
+    bsit = Program.query.filter_by(code='BSIT').first()
+
     # Seed default admin user
     if User.query.filter_by(username='admin').first() is None:
         admin_user = User(username='admin', role='admin')
@@ -145,7 +216,8 @@ def seed_database():
                 last_name='Rivera',
                 email='alex@aegis.com',
                 date_of_birth=date(2004, 5, 15),
-                enrollment_date=date.today()
+                enrollment_date=date.today(),
+                program_id=bscs.id
             )
             db.session.add(alex)
             db.session.commit()
@@ -161,19 +233,166 @@ def seed_database():
         db.session.commit()
         print("Default student user created.")
 
-    # Seed mock courses
+    # Seed mock courses and curriculums for BSCS and BSIT
     if Course.query.first() is None:
-        default_courses = [
-            Course(course_code='CS-101', course_name='Introduction to Computer Science', credits=4),
-            Course(course_code='CS-201', course_name='Data Structures & Algorithms', credits=4),
-            Course(course_code='CS-302', course_name='Web Development with React & Flask', credits=3),
-            Course(course_code='MATH-151', course_name='Calculus I', credits=4),
-            Course(course_code='PHYS-201', course_name='University Physics I', credits=4),
-            Course(course_code='ENG-102', course_name='Academic Writing & Composition', credits=3),
+        # BSCS Courses
+        bscs_courses = [
+            # Year 1 Sem 1
+            Course(course_code='CS-101', course_name='Introduction to Computer Science', credits=3, program_id=bscs.id, year=1, semester=1),
+            Course(course_code='MATH-101', course_name='College Algebra', credits=3, program_id=bscs.id, year=1, semester=1),
+            Course(course_code='ENG-101', course_name='Reading & Writing Skills', credits=3, program_id=bscs.id, year=1, semester=1),
+            Course(course_code='NSTP-1', course_name='National Service Training Program I', credits=3, program_id=bscs.id, year=1, semester=1, is_minor=True),
+            Course(course_code='PATHFIT-1', course_name='Movement Competency Training', credits=2, program_id=bscs.id, year=1, semester=1, is_minor=True),
+            
+            # Year 1 Sem 2
+            Course(course_code='CS-102', course_name='Computer Programming I', credits=3, program_id=bscs.id, year=1, semester=2),
+            Course(course_code='MATH-102', course_name='Calculus I', credits=3, program_id=bscs.id, year=1, semester=2),
+            Course(course_code='ENG-102', course_name='Technical Writing', credits=3, program_id=bscs.id, year=1, semester=2),
+            Course(course_code='NSTP-2', course_name='National Service Training Program II', credits=3, program_id=bscs.id, year=1, semester=2, is_minor=True),
+            Course(course_code='PATHFIT-2', course_name='Fitness Training', credits=2, program_id=bscs.id, year=1, semester=2, is_minor=True),
+            
+            # Year 2 Sem 1
+            Course(course_code='CS-201', course_name='Computer Programming II', credits=3, program_id=bscs.id, year=2, semester=1),
+            Course(course_code='CS-203', course_name='Discrete Mathematics', credits=3, program_id=bscs.id, year=2, semester=1),
+            
+            # Year 2 Sem 2
+            Course(course_code='CS-202', course_name='Data Structures & Algorithms', credits=3, program_id=bscs.id, year=2, semester=2),
+            Course(course_code='CS-204', course_name='Database Systems', credits=3, program_id=bscs.id, year=2, semester=2),
+            
+            # Year 3 Sem 1
+            Course(course_code='CS-301', course_name='Operating Systems', credits=3, program_id=bscs.id, year=3, semester=1),
+            Course(course_code='CS-303', course_name='Software Engineering', credits=3, program_id=bscs.id, year=3, semester=1),
+            
+            # Year 3 Sem 2
+            Course(course_code='CS-302', course_name='Web Development', credits=3, program_id=bscs.id, year=3, semester=2),
+            Course(course_code='CS-304', course_name='Computer Networks', credits=3, program_id=bscs.id, year=3, semester=2),
+            
+            # Year 4 Sem 1
+            Course(course_code='CS-401', course_name='Artificial Intelligence', credits=3, program_id=bscs.id, year=4, semester=1),
+            Course(course_code='CS-403', course_name='Thesis I', credits=3, program_id=bscs.id, year=4, semester=1),
+            
+            # Year 4 Sem 2
+            Course(course_code='CS-402', course_name='Cloud Computing', credits=3, program_id=bscs.id, year=4, semester=2),
+            Course(course_code='CS-404', course_name='Thesis II', credits=3, program_id=bscs.id, year=4, semester=2),
         ]
-        db.session.bulk_save_objects(default_courses)
+
+        # BSIT Courses
+        bsit_courses = [
+            # Year 1 Sem 1
+            Course(course_code='IT-101', course_name='Introduction to IT', credits=3, program_id=bsit.id, year=1, semester=1),
+            Course(course_code='IT-MATH-101', course_name='College Algebra for IT', credits=3, program_id=bsit.id, year=1, semester=1),
+            Course(course_code='IT-ENG-101', course_name='Reading & Writing Skills', credits=3, program_id=bsit.id, year=1, semester=1),
+            Course(course_code='IT-NSTP-1', course_name='National Service Training Program I', credits=3, program_id=bsit.id, year=1, semester=1, is_minor=True),
+            Course(course_code='IT-PATHFIT-1', course_name='Movement Competency Training', credits=2, program_id=bsit.id, year=1, semester=1, is_minor=True),
+            
+            # Year 1 Sem 2
+            Course(course_code='IT-102', course_name='IT Programming', credits=3, program_id=bsit.id, year=1, semester=2),
+            Course(course_code='IT-104', course_name='Networking Basics', credits=3, program_id=bsit.id, year=1, semester=2),
+            Course(course_code='IT-NSTP-2', course_name='National Service Training Program II', credits=3, program_id=bsit.id, year=1, semester=2, is_minor=True),
+            Course(course_code='IT-PATHFIT-2', course_name='Fitness Training', credits=2, program_id=bsit.id, year=1, semester=2, is_minor=True),
+            
+            # Year 2 Sem 1
+            Course(course_code='IT-201', course_name='Systems Analysis & Design', credits=3, program_id=bsit.id, year=2, semester=1),
+            Course(course_code='IT-203', course_name='Database Management', credits=3, program_id=bsit.id, year=2, semester=1),
+            
+            # Year 2 Sem 2
+            Course(course_code='IT-202', course_name='Web Systems', credits=3, program_id=bsit.id, year=2, semester=2),
+            Course(course_code='IT-204', course_name='Information Security', credits=3, program_id=bsit.id, year=2, semester=2),
+            
+            # Year 3 Sem 1
+            Course(course_code='IT-301', course_name='Network Administration', credits=3, program_id=bsit.id, year=3, semester=1),
+            Course(course_code='IT-303', course_name='System Integration', credits=3, program_id=bsit.id, year=3, semester=1),
+            
+            # Year 3 Sem 2
+            Course(course_code='IT-302', course_name='Enterprise Systems', credits=3, program_id=bsit.id, year=3, semester=2),
+            Course(course_code='IT-304', course_name='Mobile Applications', credits=3, program_id=bsit.id, year=3, semester=2),
+            
+            # Year 4 Sem 1
+            Course(course_code='IT-401', course_name='Capstone Project I', credits=3, program_id=bsit.id, year=4, semester=1),
+            Course(course_code='IT-403', course_name='IT Elective 1', credits=3, program_id=bsit.id, year=4, semester=1),
+            
+            # Year 4 Sem 2
+            Course(course_code='IT-402', course_name='Capstone Project II', credits=3, program_id=bsit.id, year=4, semester=2),
+            Course(course_code='IT-404', course_name='IT Elective 2', credits=3, program_id=bsit.id, year=4, semester=2),
+        ]
+
+        # Save all courses first
+        all_courses = bscs_courses + bsit_courses
+        for c in all_courses:
+            db.session.add(c)
         db.session.commit()
-        print("Database initialized & seeded with standard academic courses.")
+
+        # Helper to query courses by code
+        def get_c(code):
+            return Course.query.filter_by(course_code=code).first()
+
+        # Add BSCS Prerequisites
+        # CS-102 requires CS-101
+        get_c('CS-102').prerequisite_courses.append(get_c('CS-101'))
+        # MATH-102 requires MATH-101
+        get_c('MATH-102').prerequisite_courses.append(get_c('MATH-101'))
+        # ENG-102 requires ENG-101
+        get_c('ENG-102').prerequisite_courses.append(get_c('ENG-101'))
+        # NSTP-2 requires NSTP-1
+        get_c('NSTP-2').prerequisite_courses.append(get_c('NSTP-1'))
+        # PATHFIT-2 requires PATHFIT-1
+        get_c('PATHFIT-2').prerequisite_courses.append(get_c('PATHFIT-1'))
+        # CS-201 requires CS-102
+        get_c('CS-201').prerequisite_courses.append(get_c('CS-102'))
+        # CS-203 requires MATH-101
+        get_c('CS-203').prerequisite_courses.append(get_c('MATH-101'))
+        # CS-202 requires CS-201
+        get_c('CS-202').prerequisite_courses.append(get_c('CS-201'))
+        # CS-204 requires CS-201
+        get_c('CS-204').prerequisite_courses.append(get_c('CS-201'))
+        # CS-301 requires CS-202
+        get_c('CS-301').prerequisite_courses.append(get_c('CS-202'))
+        # CS-303 requires CS-202
+        get_c('CS-303').prerequisite_courses.append(get_c('CS-202'))
+        # CS-302 requires CS-303
+        get_c('CS-302').prerequisite_courses.append(get_c('CS-303'))
+        # CS-304 requires CS-301
+        get_c('CS-304').prerequisite_courses.append(get_c('CS-301'))
+        # CS-401 requires CS-202 and CS-203
+        get_c('CS-401').prerequisite_courses.append(get_c('CS-202'))
+        get_c('CS-401').prerequisite_courses.append(get_c('CS-203'))
+        # CS-403 requires CS-303
+        get_c('CS-403').prerequisite_courses.append(get_c('CS-303'))
+        # CS-402 requires CS-304
+        get_c('CS-402').prerequisite_courses.append(get_c('CS-304'))
+        # CS-404 requires CS-403
+        get_c('CS-404').prerequisite_courses.append(get_c('CS-403'))
+
+        # Add BSIT Prerequisites
+        # IT-102 requires IT-101
+        get_c('IT-102').prerequisite_courses.append(get_c('IT-101'))
+        # IT-NSTP-2 requires IT-NSTP-1
+        get_c('IT-NSTP-2').prerequisite_courses.append(get_c('IT-NSTP-1'))
+        # IT-PATHFIT-2 requires IT-PATHFIT-1
+        get_c('IT-PATHFIT-2').prerequisite_courses.append(get_c('IT-PATHFIT-1'))
+        # IT-201 requires IT-102
+        get_c('IT-201').prerequisite_courses.append(get_c('IT-102'))
+        # IT-203 requires IT-102
+        get_c('IT-203').prerequisite_courses.append(get_c('IT-102'))
+        # IT-202 requires IT-201
+        get_c('IT-202').prerequisite_courses.append(get_c('IT-201'))
+        # IT-204 requires IT-104
+        get_c('IT-204').prerequisite_courses.append(get_c('IT-104'))
+        # IT-301 requires IT-104
+        get_c('IT-301').prerequisite_courses.append(get_c('IT-104'))
+        # IT-303 requires IT-203
+        get_c('IT-303').prerequisite_courses.append(get_c('IT-203'))
+        # IT-302 requires IT-303
+        get_c('IT-302').prerequisite_courses.append(get_c('IT-303'))
+        # IT-304 requires IT-202
+        get_c('IT-304').prerequisite_courses.append(get_c('IT-202'))
+        # IT-401 requires IT-302
+        get_c('IT-401').prerequisite_courses.append(get_c('IT-302'))
+        # IT-402 requires IT-401
+        get_c('IT-402').prerequisite_courses.append(get_c('IT-401'))
+
+        db.session.commit()
+        print("Database initialized & seeded with standard academic courses & degree programs.")
 
 # ==========================================
 # AUTHENTICATION DECORATOR & ENDPOINTS
@@ -452,7 +671,12 @@ def create_student():
         last_name=data['last_name'].strip(),
         email=data['email'].strip(),
         date_of_birth=dob,
-        enrollment_date=enroll_date
+        enrollment_date=enroll_date,
+        program_id=data.get('program_id'),
+        address=data.get('address', '').strip() if data.get('address') else None,
+        contact_number=data.get('contact_number', '').strip() if data.get('contact_number') else None,
+        guardian_name=data.get('guardian_name', '').strip() if data.get('guardian_name') else None,
+        guardian_contact=data.get('guardian_contact', '').strip() if data.get('guardian_contact') else None
     )
     
     db.session.add(new_student)
@@ -506,12 +730,80 @@ def update_student(id):
             'message': 'Date of birth cannot be in the future.'
         }), 400
         
+    old_program_id = student.program_id
+    new_program_id = data.get('program_id')
+    if new_program_id:
+        new_program_id = int(new_program_id)
+        
     student.first_name = data['first_name'].strip()
     student.last_name = data['last_name'].strip()
     student.email = data['email'].strip()
     student.date_of_birth = dob
     student.enrollment_date = enroll_date
+    student.program_id = new_program_id
+    student.address = data.get('address', '').strip() if data.get('address') else None
+    student.contact_number = data.get('contact_number', '').strip() if data.get('contact_number') else None
+    student.guardian_name = data.get('guardian_name', '').strip() if data.get('guardian_name') else None
+    student.guardian_contact = data.get('guardian_contact', '').strip() if data.get('guardian_contact') else None
     
+    # Course Shifting Crediting Engine
+    if old_program_id and new_program_id and old_program_id != new_program_id:
+        # Shift occurred!
+        # Fetch all student's Completed enrollments under the old program
+        completed_enrollments = Enrollment.query.filter_by(
+            student_id=id,
+            status='Completed'
+        ).all()
+        
+        # Fetch all courses of the new program
+        new_courses = Course.query.filter_by(program_id=new_program_id).all()
+        
+        # Equivalency mapping
+        SHIFT_EQUIVALENTS = {
+            'NSTP-1': 'IT-NSTP-1',
+            'IT-NSTP-1': 'NSTP-1',
+            'NSTP-2': 'IT-NSTP-2',
+            'IT-NSTP-2': 'NSTP-2',
+            'PATHFIT-1': 'IT-PATHFIT-1',
+            'IT-PATHFIT-1': 'PATHFIT-1',
+            'PATHFIT-2': 'IT-PATHFIT-2',
+            'IT-PATHFIT-2': 'PATHFIT-2',
+            'MATH-101': 'IT-MATH-101',
+            'IT-MATH-101': 'MATH-101',
+            'ENG-101': 'IT-ENG-101',
+            'IT-ENG-101': 'ENG-101',
+        }
+        
+        for new_course in new_courses:
+            # Check if student already has a Completed enrollment for this course
+            already_credited = Enrollment.query.filter_by(
+                student_id=id,
+                course_id=new_course.id,
+                status='Completed'
+            ).first()
+            if already_credited:
+                continue
+                
+            # Look for equivalent completed enrollment from the old program
+            is_equivalent = False
+            for old_enroll in completed_enrollments:
+                old_code = old_enroll.course.course_code
+                if (old_code == new_course.course_code or
+                    SHIFT_EQUIVALENTS.get(old_code) == new_course.course_code or
+                    old_enroll.course.course_name.lower().strip() == new_course.course_name.lower().strip()):
+                    is_equivalent = True
+                    break
+            
+            if is_equivalent:
+                # Create credited enrollment
+                credited_enroll = Enrollment(
+                    student_id=id,
+                    course_id=new_course.id,
+                    status='Completed',
+                    enrollment_semester='Credited'
+                )
+                db.session.add(credited_enroll)
+                
     db.session.commit()
     return jsonify(student.to_dict())
 
@@ -531,6 +823,41 @@ def delete_student(id):
     db.session.commit()
     return jsonify({
         'message': f"Student '{student.first_name} {student.last_name}' successfully removed from the database."
+    })
+
+
+@app.route('/api/programs', methods=['GET'])
+@token_required
+def get_programs():
+    """Retrieve list of available degree programs."""
+    programs = Program.query.all()
+    return jsonify([p.to_dict() for p in programs])
+
+
+@app.route('/api/programs/<int:program_id>/curriculum', methods=['GET'])
+@token_required
+def get_program_curriculum(program_id):
+    """Retrieve curriculum categorized by year and semester for a program."""
+    program = Program.query.get_or_404(program_id)
+    courses = Course.query.filter_by(program_id=program_id).all()
+    
+    # Group courses by year and semester
+    curriculum = {}
+    for y in range(1, 5):
+        curriculum[f"Year {y}"] = {
+            "Semester 1": [],
+            "Semester 2": []
+        }
+        
+    for course in courses:
+        y_key = f"Year {course.year}"
+        s_key = f"Semester {course.semester}"
+        if y_key in curriculum and s_key in curriculum[y_key]:
+            curriculum[y_key][s_key].append(course.to_dict())
+            
+    return jsonify({
+        'program': program.to_dict(),
+        'curriculum': curriculum
     })
 
 
@@ -580,6 +907,52 @@ def enroll_student():
             'message': f"Course with ID '{course_id}' does not exist."
         }), 404
         
+    # Check if student has already completed this course
+    completed_enrollment = Enrollment.query.filter_by(
+        student_id=student_id,
+        course_id=course_id,
+        status='Completed'
+    ).first()
+    if completed_enrollment:
+        return jsonify({
+            'error': 'Already Completed',
+            'message': f"You have already successfully completed {course.course_code} ({course.course_name})."
+        }), 400
+
+    # Check if student is already actively enrolled in this course in any semester
+    active_enrollment = Enrollment.query.filter_by(
+        student_id=student_id,
+        course_id=course_id,
+        status='Enrolled'
+    ).first()
+    if active_enrollment:
+        return jsonify({
+            'error': 'Already Enrolled',
+            'message': f"You are already actively enrolled in {course.course_code} ({course.course_name}) for the {active_enrollment.enrollment_semester} semester."
+        }), 400
+
+    # Prerequisite check: from 1st year 2nd semester onwards
+    is_y1s2_or_above = course.year > 1 or (course.year == 1 and course.semester >= 2)
+    if is_y1s2_or_above and course.prerequisite_courses:
+        # Get all student's completed course IDs
+        completed_enrollments = Enrollment.query.filter_by(
+            student_id=student_id,
+            status='Completed'
+        ).all()
+        completed_course_ids = {e.course_id for e in completed_enrollments}
+        
+        # Check if all prerequisites are in completed_course_ids
+        missing_prereqs = []
+        for prereq in course.prerequisite_courses:
+            if prereq.id not in completed_course_ids:
+                missing_prereqs.append(f"{prereq.course_code} ({prereq.course_name})")
+                
+        if missing_prereqs:
+            return jsonify({
+                'error': 'Prerequisite Requirement Unfulfilled',
+                'message': f"Cannot enroll in {course.course_code}. The following prerequisite subjects must be completed first: {', '.join(missing_prereqs)}."
+            }), 400
+
     # Unique constraint check: is the student already registered for this class this term?
     existing_enrollment = Enrollment.query.filter_by(
         student_id=student_id,
@@ -601,6 +974,31 @@ def enroll_student():
     db.session.add(new_enrollment)
     db.session.commit()
     return jsonify(new_enrollment.to_dict()), 201
+
+
+@app.route('/api/enrollments/<int:id>', methods=['PUT'])
+@token_required
+def update_enrollment(id):
+    """Modify enrollment status (admin and staff only)."""
+    if g.current_user.role not in ['admin', 'staff']:
+        return jsonify({
+            'error': 'Forbidden',
+            'message': 'Access denied. Only administrators or staff can update enrollment grades/status.'
+        }), 403
+        
+    enrollment = Enrollment.query.get_or_404(id)
+    data = request.json or {}
+    status = data.get('status')
+    
+    if not status or status not in ['Enrolled', 'Completed', 'Failed']:
+        return jsonify({
+            'error': 'Validation Error',
+            'message': "Status must be 'Enrolled', 'Completed', or 'Failed'."
+        }), 400
+        
+    enrollment.status = status
+    db.session.commit()
+    return jsonify(enrollment.to_dict())
 
 
 @app.route('/api/enrollments/<int:id>', methods=['DELETE'])
@@ -835,9 +1233,22 @@ def delete_user(user_id):
 # ==========================================
 
 with app.app_context():
+    # Verify database schema by executing test queries, and drop/recreate if there's any mismatch
+    try:
+        inspector = db.inspect(db.engine)
+        if 'programs' not in inspector.get_table_names() or 'courses' not in inspector.get_table_names():
+            raise Exception("Programs or Courses table is missing.")
+        # Perform test queries to trigger exceptions if column definitions differ
+        Course.query.first()
+        Student.query.first()
+        Enrollment.query.first()
+    except Exception as e:
+        print("Database schema mismatch detected. Recreating database...", e)
+        db.drop_all()
+    
     # Construct SQLite database tables if they do not exist
     db.create_all()
-    # Populate initial course list
+    # Populate initial course list and programs
     seed_database()
 
 if __name__ == '__main__':

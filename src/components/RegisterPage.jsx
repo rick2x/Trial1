@@ -6,19 +6,19 @@ export default function RegisterPage({ onSwitchToLogin }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  
+
   // Student specific states
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [dateOfBirth, setDateOfBirth] = useState('')
-  
+
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { register } = useAuth()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
+
     // Client-side validations
     if (!username.trim() || !password || !confirmPassword) {
       setError('Please fill in all fields.')
@@ -43,7 +43,7 @@ export default function RegisterPage({ onSwitchToLogin }) {
     try {
       setError('')
       setLoading(true)
-      
+
       const extraData = role === 'student' ? {
         first_name: firstName,
         last_name: lastName,
@@ -53,7 +53,7 @@ export default function RegisterPage({ onSwitchToLogin }) {
       } : {
         role: 'staff'
       }
-      
+
       await register(username, password, extraData)
     } catch (err) {
       setError(err)
@@ -72,7 +72,7 @@ export default function RegisterPage({ onSwitchToLogin }) {
         {/* Title / Logo Area */}
         <div className="text-center mb-8">
           <h1 className="font-display text-4xl md:text-5xl font-black bg-gradient-to-r from-white via-purple-200 to-indigo-400 bg-clip-text text-transparent tracking-tight text-center w-full block">
-            Aegis Portal
+            Kilabot Portal
           </h1>
           <p className="text-slate-400 mt-2.5 text-sm font-light">
             Student Enrollment & Roster Management System
@@ -104,22 +104,20 @@ export default function RegisterPage({ onSwitchToLogin }) {
                 <button
                   type="button"
                   onClick={() => setRole('student')}
-                  className={`py-2 rounded-lg text-xs font-semibold tracking-wide transition-all ${
-                    role === 'student'
+                  className={`py-2 rounded-lg text-xs font-semibold tracking-wide transition-all ${role === 'student'
                       ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-md'
                       : 'text-slate-400 hover:text-white'
-                  }`}
+                    }`}
                 >
                   Student
                 </button>
                 <button
                   type="button"
                   onClick={() => setRole('staff')}
-                  className={`py-2 rounded-lg text-xs font-semibold tracking-wide transition-all ${
-                    role === 'staff'
+                  className={`py-2 rounded-lg text-xs font-semibold tracking-wide transition-all ${role === 'staff'
                       ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-md'
                       : 'text-slate-400 hover:text-white'
-                  }`}
+                    }`}
                 >
                   Staff / Faculty
                 </button>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Fragment } from 'react'
 import axios from 'axios'
 import StudentForm from './StudentForm'
 import EnrollmentModal from './EnrollmentModal'
@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 export default function Dashboard() {
   const { user, logout } = useAuth()
   const [students, setStudents] = useState([])
-  const [courses, setCourses] = useState([])
+  const [programs, setPrograms] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [activeTab, setActiveTab] = useState('students')
   const [users, setUsers] = useState([])
@@ -22,6 +22,7 @@ export default function Dashboard() {
 
   const [isUserFormOpen, setIsUserFormOpen] = useState(false)
   const [editingUser, setEditingUser] = useState(null)
+  const [expandedStudentId, setExpandedStudentId] = useState(null)
 
   // Toast notification state
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' })
@@ -36,10 +37,10 @@ export default function Dashboard() {
     }
   }
 
-  const fetchCourses = async () => {
+  const fetchPrograms = async () => {
     try {
-      const res = await axios.get('/api/courses')
-      setCourses(res.data)
+      const res = await axios.get('/api/programs')
+      setPrograms(res.data)
     } catch (err) {
       console.error(err)
     }
@@ -56,7 +57,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchStudents()
-    fetchCourses()
+    fetchPrograms()
     if (user?.role === 'admin') {
       fetchUsers()
     }
@@ -129,7 +130,7 @@ export default function Dashboard() {
 
   // Calculate live aggregate stats
   const totalStudents = students.length
-  const totalCoursesAvailable = courses.length
+  const totalProgramsAvailable = programs.length
 
   return (
     <div className="min-h-screen bg-slate-950 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,119,198,0.2),rgba(255,255,255,0))] px-6 py-10 md:px-16 lg:px-24">
@@ -254,8 +255,8 @@ export default function Dashboard() {
 
         <div className="glass glow-purple p-6 rounded-2xl flex items-center justify-between">
           <div>
-            <p className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Academic Course Registry</p>
-            <h3 className="font-display text-3xl font-extrabold text-white mt-1">{totalCoursesAvailable}</h3>
+            <p className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Degree Programs</p>
+            <h3 className="font-display text-3xl font-extrabold text-white mt-1">{totalProgramsAvailable}</h3>
           </div>
           <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-xl text-purple-400">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -438,6 +439,7 @@ export default function Dashboard() {
                 <thead>
                   <tr className="bg-slate-900/35 border-b border-white/5 text-slate-400 text-xs uppercase font-semibold tracking-wider">
                     <th className="px-6 py-4">Student Name</th>
+                    <th className="px-6 py-4">Degree Major</th>
                     <th className="px-6 py-4">Email Address</th>
                     <th className="px-6 py-4">Date of Birth</th>
                     <th className="px-6 py-4">Enrollment Date</th>
@@ -446,67 +448,155 @@ export default function Dashboard() {
                 </thead>
                 <tbody className="divide-y divide-white/5 text-sm text-slate-300">
                   {filteredStudents.map((s) => (
-                    <tr key={s.id} className="hover:bg-white/[0.02] transition-colors duration-150">
-                      <td className="px-6 py-4.5 font-semibold text-white">
-                        {s.first_name} {s.last_name}
-                      </td>
-                      <td className="px-6 py-4.5 font-mono text-slate-400 text-xs">
-                        {s.email}
-                      </td>
-                      <td className="px-6 py-4.5">
-                        {s.date_of_birth}
-                      </td>
-                      <td className="px-6 py-4.5">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold rounded-full">
-                          {s.enrollment_date}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4.5 text-right">
-                        <div className="flex justify-end items-center gap-2">
-                          {/* Manage Courses Button */}
-                          <button
-                            onClick={() => {
-                              setEnrollmentStudentId(s.id)
-                              setIsEnrollModalOpen(true)
-                            }}
-                            className="flex items-center gap-1.5 bg-slate-900 border border-white/5 text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-medium px-3 py-1.5 rounded-lg transition-all"
-                            title="Manage Enrollments"
-                          >
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    <Fragment key={s.id}>
+                      <tr className="hover:bg-white/[0.02] transition-colors duration-150 border-b border-white/5">
+                        <td 
+                          className="px-6 py-4.5 font-semibold text-white cursor-pointer select-none"
+                          onClick={() => setExpandedStudentId(expandedStudentId === s.id ? null : s.id)}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <svg 
+                              className={`w-3 h-3 text-slate-500 transition-transform duration-200 ${
+                                expandedStudentId === s.id ? 'rotate-90 text-indigo-400' : ''
+                              }`} 
+                              fill="none" 
+                              viewBox="0 0 24 24" 
+                              stroke="currentColor" 
+                              strokeWidth="3.5"
+                            >
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                             </svg>
-                            Courses
-                          </button>
-
-                          {/* Edit Button */}
-                          <button
-                            onClick={() => {
-                              setEditingStudent(s)
-                              setIsFormOpen(true)
-                            }}
-                            className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-amber-400/10 rounded-lg transition-colors border border-transparent hover:border-amber-400/20"
-                            title="Edit Profile"
-                          >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                          </button>
-
-                          {/* Delete Button */}
-                          {user?.role === 'admin' && (
+                            <span>{s.first_name} {s.last_name}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4.5">
+                          {s.program ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/25 text-purple-400 text-[10px] font-extrabold tracking-wider uppercase">
+                              {s.program.code}
+                            </span>
+                          ) : (
+                            <span className="text-slate-500 italic text-xs font-light">Undecided</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4.5 font-mono text-slate-400 text-xs">
+                          {s.email}
+                        </td>
+                        <td className="px-6 py-4.5">
+                          {s.date_of_birth}
+                        </td>
+                        <td className="px-6 py-4.5">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold rounded-full">
+                            {s.enrollment_date}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4.5 text-right">
+                          <div className="flex justify-end items-center gap-2">
+                            {/* Manage Courses Button */}
                             <button
-                              onClick={() => handleDeleteStudent(s.id, `${s.first_name} ${s.last_name}`)}
-                              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-400/10 rounded-lg transition-colors border border-transparent hover:border-rose-400/20"
-                              title="Delete Profile"
+                              onClick={() => {
+                                setEnrollmentStudentId(s.id)
+                                setIsEnrollModalOpen(true)
+                              }}
+                              className="flex items-center gap-1.5 bg-slate-900 border border-white/5 text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-medium px-3 py-1.5 rounded-lg transition-all cursor-pointer"
+                              title="Manage Enrollments"
+                            >
+                              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                              </svg>
+                              Courses
+                            </button>
+  
+                            {/* Edit Button */}
+                            <button
+                              onClick={() => {
+                                setEditingStudent(s)
+                                setIsFormOpen(true)
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-amber-400/10 rounded-lg transition-colors border border-transparent hover:border-amber-400/20 cursor-pointer"
+                              title="Edit Profile"
                             >
                               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                               </svg>
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+  
+                            {/* Delete Button */}
+                            {user?.role === 'admin' && (
+                              <button
+                                onClick={() => handleDeleteStudent(s.id, `${s.first_name} ${s.last_name}`)}
+                                className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-400/10 rounded-lg transition-colors border border-transparent hover:border-rose-400/20 cursor-pointer"
+                                title="Delete Profile"
+                              >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                      {expandedStudentId === s.id && (
+                        <tr className="bg-slate-950/45">
+                          <td colSpan={6} className="px-8 py-5 border-b border-white/5">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left animate-in slide-in-from-top-1 duration-200">
+                              {/* Contact Information */}
+                              <div className="space-y-2.5">
+                                <h4 className="text-[10px] text-indigo-400 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                  </svg>
+                                  Contact Information
+                                </h4>
+                                <div className="space-y-1.5 text-xs">
+                                  <p className="text-slate-300">
+                                    <span className="text-slate-500 font-semibold">Address:</span> <span className="font-medium text-slate-200">{s.address || <span className="italic text-slate-600">Not Provided</span>}</span>
+                                  </p>
+                                  <p className="text-slate-300">
+                                    <span className="text-slate-500 font-semibold">Contact Number:</span> <span className="font-mono text-slate-200">{s.contact_number || <span className="italic text-slate-600 font-sans">Not Provided</span>}</span>
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Guardian Details */}
+                              <div className="space-y-2.5">
+                                <h4 className="text-[10px] text-purple-400 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                  </svg>
+                                  Guardian Details
+                                </h4>
+                                <div className="space-y-1.5 text-xs">
+                                  <p className="text-slate-300">
+                                    <span className="text-slate-500 font-semibold">Guardian Name:</span> <span className="font-medium text-slate-200">{s.guardian_name || <span className="italic text-slate-600">Not Provided</span>}</span>
+                                  </p>
+                                  <p className="text-slate-300">
+                                    <span className="text-slate-500 font-semibold">Guardian Contact:</span> <span className="font-mono text-slate-200">{s.guardian_contact || <span className="italic text-slate-600 font-sans">Not Provided</span>}</span>
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Student Summary */}
+                              <div className="space-y-2.5">
+                                <h4 className="text-[10px] text-emerald-400 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                  </svg>
+                                  Academic Info
+                                </h4>
+                                <div className="space-y-1.5 text-xs">
+                                  <p className="text-slate-300">
+                                    <span className="text-slate-500 font-semibold">Registered:</span> <span className="text-slate-200">{s.enrollment_date}</span>
+                                  </p>
+                                  <p className="text-slate-300">
+                                    <span className="text-slate-500 font-semibold">Date of Birth:</span> <span className="text-slate-200">{s.date_of_birth}</span>
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
@@ -541,13 +631,12 @@ export default function Dashboard() {
       {isEnrollModalOpen && (
         <EnrollmentModal
           studentId={enrollmentStudentId}
-          courses={courses}
           onClose={() => {
             setIsEnrollModalOpen(false)
             setEnrollmentStudentId(null)
           }}
           onUpdate={() => {
-            // Can update aggregate states if necessary
+            fetchStudents()
           }}
           showToast={showToast}
         />

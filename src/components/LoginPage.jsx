@@ -36,7 +36,7 @@ export default function LoginPage({ onSwitchToRegister }) {
         {/* Title / Logo Area */}
         <div className="text-center mb-8">
           <h1 className="font-display text-4xl md:text-5xl font-black bg-gradient-to-r from-white via-indigo-200 to-purple-400 bg-clip-text text-transparent tracking-tight text-center w-full block">
-            Aegis Portal
+            Kilabot Portal
           </h1>
           <p className="text-slate-400 mt-2.5 text-sm font-light">
             Student Enrollment & Roster Management System
