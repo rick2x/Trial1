@@ -118,23 +118,23 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-slate-950/60 backdrop-blur-md transition-opacity duration-300"
+        className="absolute inset-0 bg-black/85 backdrop-blur-sm transition-opacity duration-300"
         onClick={onClose}
       />
       
       {/* Modal Dialog */}
-      <div className="relative glass w-full max-w-lg rounded-2xl shadow-2xl p-6 md:p-8 transform transition-all duration-300 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative glass w-full max-w-lg rounded-lg p-5 md:p-6 transform transition-all duration-300 border border-zinc-800 bg-black text-zinc-300 font-mono text-xs">
         
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
-          <h2 className="font-display text-2xl font-black bg-gradient-to-r from-white via-slate-100 to-indigo-300 bg-clip-text text-transparent">
-            {editUser?.id === currentUser?.id ? 'Edit My Login Credentials' : editUser ? 'Edit User Credentials' : 'Create User Credentials'}
+        <div className="flex items-center justify-between border-b border-zinc-900 pb-3 mb-5">
+          <h2 className="text-zinc-100 font-bold uppercase tracking-wider text-sm">
+            {editUser?.id === currentUser?.id ? '// edit_my_credentials' : editUser ? '// edit_credentials' : '// create_credentials'}
           </h2>
           <button 
             onClick={onClose}
-            className="p-1.5 hover:bg-white/5 text-slate-400 hover:text-white rounded-lg transition-colors"
+            className="p-1 hover:bg-zinc-900 text-zinc-500 hover:text-zinc-300 rounded transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -142,8 +142,8 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
 
         {/* API Constraint Error Box */}
         {apiError && (
-          <div className="mb-6 flex gap-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 px-4 py-3.5 rounded-xl text-sm font-medium">
-            <svg className="w-5 h-5 text-rose-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+          <div className="mb-5 flex gap-2.5 bg-red-950/20 border border-red-900/40 text-red-400 px-3 py-2.5 rounded text-xs animate-pulse">
+            <svg className="w-4 h-4 text-red-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             <p>{apiError}</p>
@@ -151,28 +151,28 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
         )}
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="space-y-5 text-left">
+        <form onSubmit={handleSubmit} className="space-y-4 text-left">
           
           {/* Username */}
           <div>
-            <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Username</label>
+            <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Username</label>
             <input
               type="text"
               name="username"
               value={formData.username}
               onChange={handleChange}
-              placeholder="e.g. alex@aegis.com or faculty.member"
-              className={`w-full bg-slate-900/60 text-white placeholder-slate-600 text-sm px-4 py-3 rounded-xl border ${
-                errors.username ? 'border-rose-500/50 focus:border-rose-500' : 'border-white/5 focus:border-indigo-500'
-              } focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all`}
+              placeholder="alex@aegis.com or faculty.member"
+              className={`w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border ${
+                errors.username ? 'border-red-900/50 focus:border-red-500' : 'border-zinc-800 focus:border-zinc-500'
+              } focus:outline-none transition-all font-mono`}
             />
-            {errors.username && <p className="text-rose-400 text-xs mt-1.5 font-medium">{errors.username}</p>}
+            {errors.username && <p className="text-red-400 text-[10px] mt-1 font-bold">{errors.username}</p>}
           </div>
 
           {/* Password */}
           <div>
-            <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
-              Password {editUser && <span className="text-slate-500 lowercase">(leave blank to keep current)</span>}
+            <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">
+              Password {editUser && <span className="text-zinc-600 lowercase">(leave blank to keep current)</span>}
             </label>
             <input
               type="password"
@@ -180,26 +180,26 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
               value={formData.password}
               onChange={handleChange}
               placeholder={editUser ? "••••••••" : "Choose password (min 6 chars)"}
-              className={`w-full bg-slate-900/60 text-white placeholder-slate-600 text-sm px-4 py-3 rounded-xl border ${
-                errors.password ? 'border-rose-500/50 focus:border-rose-500' : 'border-white/5 focus:border-indigo-500'
-              } focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all`}
+              className={`w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded border ${
+                errors.password ? 'border-red-900/50 focus:border-red-500' : 'border-zinc-800 focus:border-zinc-500'
+              } focus:outline-none transition-all font-mono`}
             />
-            {errors.password && <p className="text-rose-400 text-xs mt-1.5 font-medium">{errors.password}</p>}
+            {errors.password && <p className="text-red-400 text-[10px] mt-1 font-bold">{errors.password}</p>}
           </div>
 
           {/* Role */}
           {isAdmin && (
             <div>
-              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Role</label>
+              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Role</label>
               <select
                 name="role"
                 value={formData.role}
                 onChange={handleChange}
-                className="w-full bg-slate-900/60 text-white text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all"
+                className="w-full bg-zinc-950 text-zinc-200 text-xs px-3 py-2 rounded border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all font-mono cursor-pointer"
               >
-                <option value="student" className="bg-slate-900 text-white">Student</option>
-                <option value="staff" className="bg-slate-900 text-white">Staff / Faculty</option>
-                <option value="admin" className="bg-slate-900 text-white">Administrator</option>
+                <option value="student" className="bg-black text-zinc-300">student</option>
+                <option value="staff" className="bg-black text-zinc-300">staff_faculty</option>
+                <option value="admin" className="bg-black text-zinc-300">administrator</option>
               </select>
             </div>
           )}
@@ -207,65 +207,65 @@ export default function UserForm({ editUser, onClose, onSave, showToast, student
           {/* Student Profile Link (Conditional) */}
           {isAdmin && formData.role === 'student' && (
             <div>
-              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Link Student Profile</label>
+              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">Link Student Profile</label>
               <select
                 name="student_id"
                 value={formData.student_id}
                 onChange={handleChange}
-                className={`w-full bg-slate-900/60 text-white text-sm px-4 py-3 rounded-xl border ${
-                  errors.student_id ? 'border-rose-500/50 focus:border-rose-500' : 'border-white/5 focus:border-indigo-500'
-                } focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all`}
+                className={`w-full bg-zinc-950 text-zinc-200 text-xs px-3 py-2 rounded border ${
+                  errors.student_id ? 'border-red-900/50 focus:border-red-500' : 'border-zinc-800 focus:border-zinc-500'
+                } focus:outline-none transition-all font-mono cursor-pointer`}
               >
-                <option value="" className="bg-slate-900 text-slate-500">Select a student profile...</option>
+                <option value="" className="bg-black text-zinc-600">Select a student profile...</option>
                 {students.map(s => (
-                  <option key={s.id} value={s.id} className="bg-slate-900 text-white">
+                  <option key={s.id} value={s.id} className="bg-black text-zinc-300">
                     {s.first_name} {s.last_name} ({s.email})
                   </option>
                 ))}
               </select>
-              {errors.student_id && <p className="text-rose-400 text-xs mt-1.5 font-medium">{errors.student_id}</p>}
+              {errors.student_id && <p className="text-red-400 text-[10px] mt-1 font-bold">{errors.student_id}</p>}
             </div>
           )}
 
-          {/* Suspended Switch (Edit mode / option) */}
+          {/* Suspended Switch */}
           {isAdmin && (
-            <div className="flex items-center gap-3 p-3 bg-white/5 border border-white/5 rounded-xl">
+            <div className="flex items-start gap-2.5 p-3 bg-zinc-950 border border-zinc-900 rounded">
               <input
                 type="checkbox"
                 id="is_suspended"
                 name="is_suspended"
                 checked={formData.is_suspended}
                 onChange={handleChange}
-                className="w-4.5 h-4.5 text-indigo-600 border-white/10 rounded focus:ring-indigo-500/50 bg-slate-900 cursor-pointer"
+                className="mt-0.5 w-3.5 h-3.5 text-zinc-100 border-zinc-800 rounded focus:ring-0 bg-black cursor-pointer"
               />
               <div className="cursor-pointer select-none">
-                <label htmlFor="is_suspended" className="block text-sm font-semibold text-slate-200 cursor-pointer">
+                <label htmlFor="is_suspended" className="block text-[11px] font-bold text-zinc-300 cursor-pointer uppercase">
                   Suspend Account
                 </label>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Suspended accounts are blocked from logging in or calling API endpoints.
+                <p className="text-[10px] text-zinc-600 mt-0.5 leading-normal">
+                  Blocked from logging in or calling API endpoints.
                 </p>
               </div>
             </div>
           )}
 
           {/* Actions Bar */}
-          <div className="flex justify-end gap-3 border-t border-white/5 pt-6 mt-8">
+          <div className="flex justify-end gap-2.5 border-t border-zinc-900 pt-4 mt-6">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 border border-white/5 text-slate-300 hover:text-white text-sm font-semibold rounded-xl transition-all"
+              className="px-4 py-2 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white rounded transition-all cursor-pointer font-bold uppercase text-[10px]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center justify-center bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all disabled:opacity-50 disabled:pointer-events-none"
+              className="flex items-center justify-center bg-zinc-100 hover:bg-zinc-200 text-black font-bold text-[10px] px-4 py-2 rounded transition-all cursor-pointer uppercase"
             >
               {isSubmitting ? (
                 <>
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin -ml-1 mr-2 h-3 w-3 text-black" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>

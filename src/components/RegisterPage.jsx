@@ -63,69 +63,65 @@ export default function RegisterPage({ onSwitchToLogin }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(168,85,247,0.2),rgba(255,255,255,0))] flex flex-col justify-center items-center px-4">
-      {/* Glow effect backdrops */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-
-      <div className="w-full max-w-md relative z-10 my-8">
+    <div className="min-h-screen bg-black flex flex-col justify-center items-center px-4 select-none">
+      <div className="w-full max-w-md relative my-8">
         {/* Title / Logo Area */}
-        <div className="text-center mb-8">
-          <h1 className="font-display text-4xl md:text-5xl font-black bg-gradient-to-r from-white via-purple-200 to-indigo-400 bg-clip-text text-transparent tracking-tight text-center w-full block">
-            Kilabot Portal
+        <div className="text-center mb-6">
+          <h1 className="font-mono text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-100 uppercase">
+            [ kilabot_portal ]
           </h1>
-          <p className="text-slate-400 mt-2.5 text-sm font-light">
-            Student Enrollment & Roster Management System
+          <p className="text-zinc-500 mt-2 text-xs font-mono">
+            SYS_ROSTER_DB v1.0.0
           </p>
         </div>
 
         {/* Glassmorphic Form Card */}
-        <div className="glass glow-purple p-8 md:p-10 rounded-3xl shadow-2xl relative border border-white/5">
-          <h2 className="font-display text-2xl font-bold text-white mb-6 text-center">
-            Create Account
+        <div className="glass p-6 md:p-8 rounded-lg relative border border-zinc-800">
+          <h2 className="font-mono text-sm font-bold text-zinc-400 mb-6 uppercase tracking-wider text-center border-b border-zinc-900 pb-3">
+            -- create_new_record --
           </h2>
 
           {error && (
-            <div className="mb-6 flex items-start gap-3 px-4 py-3.5 bg-rose-950/60 border border-rose-500/30 text-rose-300 rounded-xl text-xs font-medium animate-pulse">
-              <svg className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+            <div className="mb-5 flex items-start gap-2.5 px-3 py-2.5 bg-red-950/20 border border-red-900/40 text-red-400 rounded-md text-xs font-mono animate-pulse">
+              <svg className="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4 text-left font-mono">
             {/* Account Type Segmented Picker */}
-            <div className="mb-5">
-              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
+            <div className="mb-4">
+              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">
                 Account Type
               </label>
-              <div className="grid grid-cols-2 gap-2 p-1 bg-slate-900/80 rounded-xl border border-white/5">
+              <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-950 rounded-md border border-zinc-800">
                 <button
                   type="button"
                   onClick={() => setRole('student')}
-                  className={`py-2 rounded-lg text-xs font-semibold tracking-wide transition-all ${role === 'student'
-                      ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-md'
-                      : 'text-slate-400 hover:text-white'
+                  className={`py-1.5 rounded text-[10px] font-bold tracking-wider transition-all cursor-pointer ${role === 'student'
+                      ? 'bg-zinc-100 text-black shadow-sm'
+                      : 'text-zinc-500 hover:text-zinc-300'
                     }`}
                 >
-                  Student
+                  STUDENT
                 </button>
                 <button
                   type="button"
                   onClick={() => setRole('staff')}
-                  className={`py-2 rounded-lg text-xs font-semibold tracking-wide transition-all ${role === 'staff'
-                      ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-md'
-                      : 'text-slate-400 hover:text-white'
+                  className={`py-1.5 rounded text-[10px] font-bold tracking-wider transition-all cursor-pointer ${role === 'staff'
+                      ? 'bg-zinc-100 text-black shadow-sm'
+                      : 'text-zinc-500 hover:text-zinc-300'
                     }`}
                 >
-                  Staff / Faculty
+                  STAFF_FACULTY
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2" htmlFor="username">
+              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5" htmlFor="username">
                 {role === 'student' ? 'Student Email (Login)' : 'Username'}
               </label>
               <input
@@ -134,7 +130,7 @@ export default function RegisterPage({ onSwitchToLogin }) {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder={role === 'student' ? 'Enter student email' : 'Choose username'}
-                className="w-full bg-slate-900/60 text-white placeholder-slate-500 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all duration-200"
+                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded-md border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all duration-150"
                 required
               />
             </div>
@@ -142,9 +138,9 @@ export default function RegisterPage({ onSwitchToLogin }) {
             {/* Dynamic Student Profile Fields */}
             {role === 'student' && (
               <>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2" htmlFor="firstName">
+                    <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5" htmlFor="firstName">
                       First Name
                     </label>
                     <input
@@ -153,12 +149,12 @@ export default function RegisterPage({ onSwitchToLogin }) {
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       placeholder="First name"
-                      className="w-full bg-slate-900/60 text-white placeholder-slate-500 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all duration-200"
+                      className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded-md border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all duration-150"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2" htmlFor="lastName">
+                    <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5" htmlFor="lastName">
                       Last Name
                     </label>
                     <input
@@ -167,14 +163,14 @@ export default function RegisterPage({ onSwitchToLogin }) {
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       placeholder="Last name"
-                      className="w-full bg-slate-900/60 text-white placeholder-slate-500 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all duration-200"
+                      className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded-md border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all duration-150"
                       required
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2" htmlFor="dateOfBirth">
+                  <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5" htmlFor="dateOfBirth">
                     Date of Birth
                   </label>
                   <input
@@ -182,7 +178,7 @@ export default function RegisterPage({ onSwitchToLogin }) {
                     type="date"
                     value={dateOfBirth}
                     onChange={(e) => setDateOfBirth(e.target.value)}
-                    className="w-full bg-slate-900/60 text-white placeholder-slate-500 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all duration-200"
+                    className="w-full bg-zinc-950 text-zinc-200 text-xs px-3 py-2 rounded-md border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all duration-150"
                     required
                   />
                 </div>
@@ -190,7 +186,7 @@ export default function RegisterPage({ onSwitchToLogin }) {
             )}
 
             <div>
-              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2" htmlFor="password">
+              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5" htmlFor="password">
                 Password
               </label>
               <input
@@ -199,13 +195,13 @@ export default function RegisterPage({ onSwitchToLogin }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Choose password (min 6 chars)"
-                className="w-full bg-slate-900/60 text-white placeholder-slate-500 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all duration-200"
+                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded-md border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all duration-150"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2" htmlFor="confirmPassword">
+              <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5" htmlFor="confirmPassword">
                 Confirm Password
               </label>
               <input
@@ -214,7 +210,7 @@ export default function RegisterPage({ onSwitchToLogin }) {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm password"
-                className="w-full bg-slate-900/60 text-white placeholder-slate-500 text-sm px-4 py-3 rounded-xl border border-white/5 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all duration-200"
+                className="w-full bg-zinc-950 text-zinc-200 placeholder-zinc-800 text-xs px-3 py-2 rounded-md border border-zinc-800 focus:border-zinc-500 focus:outline-none transition-all duration-150"
                 required
               />
             </div>
@@ -222,11 +218,11 @@ export default function RegisterPage({ onSwitchToLogin }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-purple-500/20 hover:shadow-purple-500/30 transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50 disabled:pointer-events-none"
+              className="w-full mt-4 flex items-center justify-center gap-2 bg-zinc-100 hover:bg-zinc-200 text-black font-bold text-xs py-2.5 rounded-md transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:pointer-events-none uppercase"
             >
               {loading ? (
                 <>
-                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white animate-pulse" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-black" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
@@ -240,13 +236,13 @@ export default function RegisterPage({ onSwitchToLogin }) {
         </div>
 
         {/* Login redirection */}
-        <p className="text-center mt-6 text-slate-400 text-sm font-light">
-          Already have an account?{' '}
+        <p className="text-center mt-5 text-zinc-500 text-xs font-mono">
+          ALREADY_REGISTERED?{' '}
           <button
             onClick={onSwitchToLogin}
-            className="text-purple-400 hover:text-purple-300 font-semibold transition-colors duration-150 hover:underline cursor-pointer"
+            className="text-zinc-300 hover:text-white font-bold transition-colors duration-150 hover:underline cursor-pointer"
           >
-            Sign In
+            SIGN_IN
           </button>
         </p>
       </div>

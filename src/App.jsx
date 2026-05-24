@@ -10,13 +10,10 @@ function AppContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center">
-        <div className="relative">
-          <div className="w-16 h-16 rounded-full border-4 border-indigo-500/20 border-t-indigo-500 animate-spin"></div>
-          <div className="absolute inset-0 w-16 h-16 rounded-full border-4 border-purple-500/10 border-b-purple-500 animate-spin animate-reverse"></div>
-        </div>
-        <p className="text-slate-400 mt-6 font-display text-sm font-semibold tracking-wider uppercase animate-pulse">
-          Loading Aegis Portal...
+      <div className="min-h-screen bg-black flex flex-col justify-center items-center font-mono">
+        <div className="w-8 h-8 rounded-full border border-zinc-800 border-t-zinc-300 animate-spin"></div>
+        <p className="text-zinc-500 mt-4 text-xs tracking-widest uppercase animate-pulse">
+          INIT :: AEGIS_PORTAL_CORE
         </p>
       </div>
     )
@@ -31,7 +28,7 @@ function AppContent() {
   }
 
   return (
-    <div className="min-h-screen w-full select-none text-slate-100 antialiased font-sans">
+    <div className="min-h-screen w-full select-none text-zinc-200 antialiased font-sans bg-black">
       <Dashboard />
     </div>
   )

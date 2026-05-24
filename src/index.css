@@ -1,54 +1,61 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-display: 'Outfit', sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background-color: #0b0f19; /* Premium deep dark background */
-  color: #f3f4f6;
+  background-color: #000000; /* Pure OLED Black background */
+  color: #ededed;
   min-height: 100vh;
   overflow-x: hidden;
+  letter-spacing: -0.01em;
 }
 
-/* Glassmorphism custom styling utilities */
+/* OLED Developer Tools panel style */
 .glass {
-  background: rgba(17, 25, 40, 0.65);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #080808;
+  border: 1px solid #1f1f1f;
 }
 
 .glass-light {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: #0d0d0d;
+  border: 1px solid #262626;
 }
 
-/* Premium glows */
-.glow-indigo {
-  box-shadow: 0 0 40px -5px rgba(99, 102, 241, 0.15);
+/* Strip glowing animations and shadows to match pure minimalism */
+.glow-indigo, .glow-purple {
+  box-shadow: none !important;
 }
 
-.glow-purple {
-  box-shadow: 0 0 40px -5px rgba(168, 85, 247, 0.15);
-}
-
-/* Custom scrollbars */
+/* Custom scrollbars - highly precise and minimalist */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #000000;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 9999px;
+  background: #262626;
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: #404040;
 }
+
+/* Custom terminal/code style tags */
+.tag-dev {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border-width: 1px;
+}
+
