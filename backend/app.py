@@ -31,6 +31,7 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default='student')
     student_id = db.Column(db.Integer, db.ForeignKey('students.id', ondelete='SET NULL'), nullable=True)
+    is_suspended = db.Column(db.Boolean, nullable=False, default=False)
     
     student = db.relationship('Student', backref=db.backref('user', uselist=False))
 
@@ -45,7 +46,8 @@ class User(db.Model):
             'id': self.id,
             'username': self.username,
             'role': self.role,
-            'student_id': self.student_id
+            'student_id': self.student_id,
+            'is_suspended': self.is_suspended
         }
 
 
@@ -205,6 +207,11 @@ def token_required(f):
                     'error': 'Unauthorized',
                     'message': 'Invalid token - User does not exist'
                 }), 401
+            if current_user.is_suspended:
+                return jsonify({
+                    'error': 'Forbidden',
+                    'message': 'This account has been suspended. Please contact the administrator.'
+                }), 403
             g.current_user = current_user
         except jwt.ExpiredSignatureError:
             return jsonify({
@@ -335,6 +342,12 @@ def login():
             'error': 'Unauthorized',
             'message': 'Invalid username or password.'
         }), 401
+        
+    if user.is_suspended:
+        return jsonify({
+            'error': 'Forbidden',
+            'message': 'This account has been suspended. Please contact the administrator.'
+        }), 403
         
     token = jwt.encode({
         'user_id': user.id,
@@ -507,10 +520,10 @@ def update_student(id):
 @token_required
 def delete_student(id):
     """Remove student profile (cascades to wipe enrollment associations)."""
-    if g.current_user.role == 'student':
+    if g.current_user.role != 'admin':
         return jsonify({
             'error': 'Forbidden',
-            'message': 'Access denied. Only administrators or staff can delete student profiles.'
+            'message': 'Access denied. Only administrators can delete student profiles.'
         }), 403
         
     student = Student.query.get_or_404(id)
@@ -606,6 +619,214 @@ def remove_enrollment(id):
     db.session.commit()
     return jsonify({
         'message': 'Course registration has been successfully cancelled.'
+    })
+
+
+# ==========================================
+# USER CREDENTIALS MANAGEMENT ENDPOINTS (ADMIN ONLY)
+# ==========================================
+
+@app.route('/api/users', methods=['GET'])
+@token_required
+def get_users():
+    """Retrieve lists of all user credentials (admin only)."""
+    if g.current_user.role != 'admin':
+        return jsonify({
+            'error': 'Forbidden',
+            'message': 'Access denied. Only administrators can view user credentials.'
+        }), 403
+        
+    users = User.query.all()
+    res_list = []
+    for user in users:
+        u_dict = user.to_dict()
+        if user.student:
+            u_dict['student_name'] = f"{user.student.first_name} {user.student.last_name}"
+        else:
+            u_dict['student_name'] = None
+        res_list.append(u_dict)
+    return jsonify(res_list)
+
+
+@app.route('/api/users', methods=['POST'])
+@token_required
+def create_user():
+    """Create a new user credential (admin only)."""
+    if g.current_user.role != 'admin':
+        return jsonify({
+            'error': 'Forbidden',
+            'message': 'Access denied. Only administrators can create user credentials.'
+        }), 403
+        
+    data = request.json or {}
+    username = data.get('username', '').strip()
+    password = data.get('password', '')
+    role = data.get('role', 'student').strip()
+    is_suspended = data.get('is_suspended', False)
+    student_id = data.get('student_id')
+    
+    if not username or not password:
+        return jsonify({
+            'error': 'Validation Error',
+            'message': 'Username and password are required.'
+        }), 400
+        
+    if len(password) < 6:
+        return jsonify({
+            'error': 'Validation Error',
+            'message': 'Password must be at least 6 characters.'
+        }), 400
+        
+    if role not in ['admin', 'staff', 'student']:
+        return jsonify({
+            'error': 'Validation Error',
+            'message': 'Invalid role.'
+        }), 400
+        
+    existing_user = User.query.filter_by(username=username).first()
+    if existing_user:
+        return jsonify({
+            'error': 'Duplicate Entry',
+            'message': 'Username already exists.'
+        }), 400
+        
+    if student_id:
+        existing_student_user = User.query.filter_by(student_id=student_id).first()
+        if existing_student_user:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'The selected student already has a user account linked.'
+            }), 400
+            
+    new_user = User(
+        username=username,
+        role=role,
+        is_suspended=is_suspended,
+        student_id=student_id if role == 'student' else None
+    )
+    new_user.set_password(password)
+    
+    db.session.add(new_user)
+    db.session.commit()
+    
+    return jsonify(new_user.to_dict()), 201
+
+
+@app.route('/api/users/<int:user_id>', methods=['PUT'])
+@token_required
+def update_user(user_id):
+    """Modify details of an existing user credential (admins can modify any; users can modify themselves)."""
+    user = User.query.get_or_404(user_id)
+    
+    # Allow self-editing OR admin editing
+    if g.current_user.role != 'admin' and g.current_user.id != user.id:
+        return jsonify({
+            'error': 'Forbidden',
+            'message': 'Access denied. You can only modify your own user credentials.'
+        }), 403
+        
+    data = request.json or {}
+    username = data.get('username', '').strip()
+    password = data.get('password', '')
+    
+    # Restrict settings if not admin
+    if g.current_user.role != 'admin':
+        role = user.role
+        is_suspended = user.is_suspended
+        student_id = user.student_id
+    else:
+        role = data.get('role', user.role).strip()
+        is_suspended = data.get('is_suspended', user.is_suspended)
+        student_id = data.get('student_id', user.student_id)
+        
+    if not username:
+        return jsonify({
+            'error': 'Validation Error',
+            'message': 'Username is required.'
+        }), 400
+        
+    if g.current_user.role == 'admin':
+        if role not in ['admin', 'staff', 'student']:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Invalid role.'
+            }), 400
+            
+        if student_id:
+            existing_student_user = User.query.filter_by(student_id=student_id).first()
+            if existing_student_user and existing_student_user.id != user_id:
+                return jsonify({
+                    'error': 'Validation Error',
+                    'message': 'The selected student already has a user account linked.'
+                }), 400
+                
+        # Lockout protection: check if suspending last active admin
+        if user.role == 'admin' and is_suspended:
+            active_admins = User.query.filter_by(role='admin', is_suspended=False).count()
+            if active_admins <= 1 and not user.is_suspended:
+                return jsonify({
+                    'error': 'Lockout Protection',
+                    'message': 'Cannot suspend the only active administrator account.'
+                }), 400
+                
+        # Lockout protection: check if changing role of last active admin
+        if user.role == 'admin' and role != 'admin':
+            active_admins = User.query.filter_by(role='admin', is_suspended=False).count()
+            if active_admins <= 1:
+                return jsonify({
+                    'error': 'Lockout Protection',
+                    'message': 'Cannot change the role of the only active administrator account.'
+                }), 400
+
+    existing_user = User.query.filter_by(username=username).first()
+    if existing_user and existing_user.id != user_id:
+        return jsonify({
+            'error': 'Duplicate Entry',
+            'message': 'Username already exists.'
+        }), 400
+
+    user.username = username
+    user.role = role
+    user.is_suspended = is_suspended
+    user.student_id = student_id if role == 'student' else None
+    
+    if password:
+        if len(password) < 6:
+            return jsonify({
+                'error': 'Validation Error',
+                'message': 'Password must be at least 6 characters.'
+            }), 400
+        user.set_password(password)
+        
+    db.session.commit()
+    return jsonify(user.to_dict())
+
+
+@app.route('/api/users/<int:user_id>', methods=['DELETE'])
+@token_required
+def delete_user(user_id):
+    """Remove user credential (admin only)."""
+    if g.current_user.role != 'admin':
+        return jsonify({
+            'error': 'Forbidden',
+            'message': 'Access denied. Only administrators can delete user credentials.'
+        }), 403
+        
+    user = User.query.get_or_404(user_id)
+    
+    # Lockout protection: do not allow deleting the last active admin
+    if user.role == 'admin':
+        active_admins = User.query.filter_by(role='admin', is_suspended=False).count()
+        if active_admins <= 1:
+            return jsonify({
+                'error': 'Lockout Protection',
+                'message': 'Cannot delete the only active administrator account.'
+            }), 400
+            
+    db.session.delete(user)
+    db.session.commit()
+    return jsonify({
+        'message': f"User account '{user.username}' successfully deleted."
     })
 
 
